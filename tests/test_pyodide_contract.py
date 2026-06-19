@@ -15,6 +15,29 @@ deploy time.
 import importlib
 import sys
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _restore_modules():
+    """Snapshot and restore ``capyllary.*`` in sys.modules.
+
+    These tests deliberately delete and re-import capyllary to observe a clean
+    import; without restoring, the re-imported modules define *new* class objects
+    and later tests' ``isinstance`` / ``is`` checks (e.g. ``fam is VanGenuchten``)
+    break.  Restore the original module objects afterwards.
+    """
+    saved = {k: v for k, v in sys.modules.items()
+             if k == "capyllary" or k.startswith("capyllary.")}
+    try:
+        yield
+    finally:
+        for name in [k for k in sys.modules
+                     if k == "capyllary" or k.startswith("capyllary.")]:
+            del sys.modules[name]
+        sys.modules.update(saved)
+
+
 # Packages that make up the WASM-deployable surface.  Importing any of them
 # (and thus their eager submodule imports) must not drag in jax.
 WASM_TIER_MODULES = [

@@ -37,6 +37,7 @@ from .physics import Coupled, Poromechanics, Richards, Transport
 from .picker import boundary_figure, selection_region
 from .regions import Box, Everywhere, Near, Nowhere, Region, Segment, X, Y, Z
 from .sketch import Sketch, SketchDomain
+from .stratigraphy import CrossSection, StratDomain, profile
 from .viz import plot_domain
 
 __all__ = [
@@ -44,6 +45,7 @@ __all__ = [
     "Soil", "VanGenuchten", "Gardner", "BrooksCorey",
     # domains
     "Domain", "Column", "Rectangle", "LayeredSection", "Sketch", "SketchDomain",
+    "CrossSection", "StratDomain", "profile",
     # regions (boundary-selection algebra)
     "Region", "X", "Y", "Z", "Near", "Box", "Segment", "Everywhere", "Nowhere",
     # physics

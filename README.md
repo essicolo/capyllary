@@ -104,6 +104,7 @@ capyllary/
 │   ├── domains.py          # Column / Rectangle / LayeredSection (mesh + materials)
 │   ├── regions.py          # boundary-selection algebra (X/Y/Near/Box/Segment, & | ~)
 │   ├── sketch.py           # Sketch: code-first 2-D geometry + named-edge tags
+│   ├── stratigraphy.py     # CrossSection: arbitrary topography over layered deposits
 │   ├── physics.py          # Richards / Poromechanics / Transport (compose with +)
 │   ├── bcs.py              # Head / Flux / Rain / Seepage / Fixed / Traction / Concentration
 │   ├── model.py            # Model estimator (.solve, get/set_params) + Solution
