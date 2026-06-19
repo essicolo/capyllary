@@ -102,10 +102,20 @@ capyllary/
 ├── model/             # DECLARATIVE facade (sklearn-style) over core + adapters
 │   ├── materials.py        # VanGenuchten / Gardner / BrooksCorey soils
 │   ├── domains.py          # Column / Rectangle / LayeredSection (mesh + materials)
+│   ├── regions.py          # boundary-selection algebra (X/Y/Near/Box/Segment, & | ~)
+│   ├── sketch.py           # Sketch: code-first 2-D geometry + named-edge tags
 │   ├── physics.py          # Richards / Poromechanics / Transport (compose with +)
 │   ├── bcs.py              # Head / Flux / Rain / Seepage / Fixed / Traction / Concentration
 │   ├── model.py            # Model estimator (.solve, get/set_params) + Solution
-│   └── inverse.py          # Inversion: adjoint + L-BFGS calibration
+│   ├── inverse.py          # Inversion: adjoint + L-BFGS calibration
+│   ├── viz.py              # plot_domain (matplotlib, lazy)
+│   └── picker.py           # boundary box-select -> region expression (plotly, lazy)
+├── stability/          # slope stability — critical slip surface (general, optimised)
+│   ├── strength.py         # Mohr-Coulomb drained strength
+│   ├── surface.py          # SlipSurface (general/non-circular) + builders
+│   ├── slices.py           # Janbu's simplified method of slices (limit equilibrium)
+│   ├── search.py           # critical-surface search (differential_evolution)
+│   └── fem.py              # FE stress-based FS (elastic self-weight) — the cross-check
 └── validate/
     ├── gradcheck.py        # dual vs analytic vs FD
     └── oracle.py           # Gardner analytic steady head, capacity checks
@@ -113,7 +123,8 @@ capyllary/
 
 **Dependency rule:** `core` knows only `backends.array_api`. `adapters` and
 `validate` depend on `core`. `model` is a thin facade on top — it lowers to
-`adapters` and never the reverse.
+`adapters` and never the reverse. `stability` consumes a flow `Solution` and the
+mesh; it is an application layer, not part of the core contract.
 
 ## Array-API contract (the `xp` seam)
 

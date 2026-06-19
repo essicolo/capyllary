@@ -32,6 +32,7 @@ WASM_TIER_MODULES = [
     "capyllary.backends.diff",
     "capyllary.model",
     "capyllary.adapters",
+    "capyllary.stability",
 ]
 
 # Native-only / non-Pyodide packages that must not be import-time dependencies
