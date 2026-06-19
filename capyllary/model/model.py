@@ -231,8 +231,12 @@ class Solution:
             ax.plot(np.asarray(vals), x[0], **kw)
             ax.set(xlabel=field if isinstance(field, str) else "value", ylabel="z")
         else:
+            # ``extend="both"`` fills regions at/above the top level (and below
+            # the bottom) — without it, fully-saturated triangles (S_e == 1 at
+            # all nodes) sit exactly on the top level and render as white holes.
             tpc = ax.tricontourf(x[0], x[1], self.mesh.t.T, np.asarray(vals),
                                  levels=kw.pop("levels", 20),
+                                 extend=kw.pop("extend", "both"),
                                  cmap=kw.pop("cmap", "viridis"))
             ax.set(aspect="equal", xlabel="x", ylabel="y",
                    title=field if isinstance(field, str) else "")
