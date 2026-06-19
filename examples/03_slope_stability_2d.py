@@ -41,11 +41,20 @@ def _():
 
     L, H, X1, X2 = (20.0, 8.0, 5.0, 11.0)
     loam = VanGenuchten(alpha=1.2, n=1.4, Ks=1e-05, theta_r=0.06, theta_s=0.42)
-    domain = LayeredSection(length=L, H=H, x1=X1, x2=X2, slope=1.0,
-                            nx=60, n_body=22).body(loam)
-    sol = Model(domain=domain,
-                bcs=[Head("base", 0.0), Head("bench", 0.0), Rain("surface", 1e-06)],
-                ic=lambda x: -0.3 * x[1]).solve(steady=True, newton_maxit=80)
+    domain = LayeredSection(
+        length=L, H=H, x1=X1, x2=X2, slope=1.0,
+        nx=60, n_body=22
+    ).body(loam)
+
+    sol = Model(
+        domain=domain,
+        bcs=[
+            Head("base", 0.0),
+            Head("bench", 0.0),
+            Rain("surface", 1e-06)
+        ],
+        ic=lambda x: -0.3 * x[1]
+    ).solve(steady=True, newton_maxit=80)
     return domain, plt, sol
 
 
@@ -71,8 +80,7 @@ def _(domain, sol):
     strength = MohrCoulomb(c=8e3, phi=26.0, gamma=19e3)   # Pa, deg, N/m^3
     u = pore_pressure_from_solution(sol)
 
-    # n_nodes=3 + the default roughness penalty keep the surface smooth/physical
-    common = dict(pore_pressure=u, x_bounds=(4.0, 12.0), n_nodes=3, seed=0)
+    common = dict(pore_pressure=u, x_bounds=(4.0, 12.0), n_nodes=5, seed=0)
     lem = critical_surface(domain, strength, method="janbu", **common)
     fem = critical_surface(domain, strength, method="fem", **common)
     print(f"Janbu (LEM)     critical FS = {lem.fs:.2f}")

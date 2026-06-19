@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.23.10"
-app = marimo.App()
+app = marimo.App(width="medium")
 
 
 @app.cell
@@ -50,7 +50,7 @@ def _():
     loam = VanGenuchten(alpha=2.0, n=1.5, Ks=8e-6, theta_r=0.06, theta_s=0.40, name="loam")
 
     domain = (
-        LayeredSection(length=20, H=8, x1=5, x2=11, slope=0.75, nx=40, n_body=10)
+        LayeredSection(length=20, H=8, x1=5, x2=11, slope=0.5, nx=40, n_body=10)
         .body(loam)
         .cover(sand, thickness=0.5, n=2)
         .cover(silt, thickness=0.8, n=3)
@@ -86,6 +86,7 @@ def _(domain, np, plt, sol):
         _cen = domain.mesh.p[:, domain.mesh.t[:, labels == lab]].mean(axis=1)
         _ax.plot(_cen[0], _cen[1], '.', ms=1.5, color=c, label=name)
     _ax.legend(loc='lower left')
+    plt.show()
     return
 
 
@@ -107,6 +108,12 @@ def _(np, plt, sol):
     _fig, _ax = plt.subplots(figsize=(11, 4.5))
     _ax.quiver(cx[s], cy[s], qf[0, s] / mag[s], qf[1, s] / mag[s], np.log10(mag[s]), cmap='viridis', scale=35, width=0.0018)
     _ax.set(aspect='equal', title='Darcy flux direction (colour = log|q|)', xlabel='x [m]', ylabel='y [m]')
+    plt.show()
+    return
+
+
+@app.cell
+def _():
     return
 
 
