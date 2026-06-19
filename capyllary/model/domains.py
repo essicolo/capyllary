@@ -27,6 +27,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 from ..adapters.skfem import require_skfem
+from .regions import Region, X, Y
 
 __all__ = ["Domain", "Column", "Rectangle", "LayeredSection"]
 
@@ -102,12 +103,10 @@ class Column(Domain):
         return mesh, None
 
     def where(self, name):
-        H = self.height
+        H = self.height                      # column runs along axis 0 (X)
         return {
-            "bottom": lambda x: np.isclose(x[0], 0.0),
-            "base": lambda x: np.isclose(x[0], 0.0),
-            "top": lambda x: np.isclose(x[0], H),
-            "surface": lambda x: np.isclose(x[0], H),
+            "bottom": X(0.0), "base": X(0.0),
+            "top": X(H), "surface": X(H),
         }[name]
 
 
@@ -134,12 +133,9 @@ class Rectangle(Domain):
     def where(self, name):
         W, H = self.width, self.height
         return {
-            "bottom": lambda x: np.isclose(x[1], 0.0),
-            "base": lambda x: np.isclose(x[1], 0.0),
-            "top": lambda x: np.isclose(x[1], H),
-            "surface": lambda x: np.isclose(x[1], H),
-            "left": lambda x: np.isclose(x[0], 0.0),
-            "right": lambda x: np.isclose(x[0], W),
+            "bottom": Y(0.0), "base": Y(0.0),
+            "top": Y(H), "surface": Y(H),
+            "left": X(0.0), "right": X(W),
         }[name]
 
 
@@ -254,13 +250,13 @@ class LayeredSection(Domain):
 
     # -- named boundaries ------------------------------------------------ #
     def where(self, name):
-        L, X2 = self.length, self.x2
+        X2 = self.x2
         surf = self.surface
+        # the (non-axis-aligned) ground surface, as a region built from the
+        # profile; bench/toe are that surface composed with a half-space (X.gt).
+        surface = Region(lambda x: np.isclose(x[1], surf(x[0])), "surface")
         return {
-            "base": lambda x: np.isclose(x[1], 0.0),
-            "bottom": lambda x: np.isclose(x[1], 0.0),
-            "surface": lambda x: np.isclose(x[1], surf(x[0])),
-            "top": lambda x: np.isclose(x[1], surf(x[0])),
-            "bench": lambda x: np.isclose(x[1], surf(x[0])) & (x[0] > X2),
-            "toe": lambda x: np.isclose(x[1], surf(x[0])) & (x[0] > X2),
+            "base": Y(0.0), "bottom": Y(0.0),
+            "surface": surface, "top": surface,
+            "bench": surface & X.gt(X2), "toe": surface & X.gt(X2),
         }[name]

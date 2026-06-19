@@ -34,6 +34,7 @@ from .inverse import Inversion
 from .materials import BrooksCorey, Gardner, Soil, VanGenuchten
 from .model import Model, Solution
 from .physics import Coupled, Poromechanics, Richards, Transport
+from .regions import Box, Everywhere, Near, Nowhere, Region, Segment, X, Y, Z
 from .sketch import Sketch, SketchDomain
 
 __all__ = [
@@ -41,6 +42,8 @@ __all__ = [
     "Soil", "VanGenuchten", "Gardner", "BrooksCorey",
     # domains
     "Domain", "Column", "Rectangle", "LayeredSection", "Sketch", "SketchDomain",
+    # regions (boundary-selection algebra)
+    "Region", "X", "Y", "Z", "Near", "Box", "Segment", "Everywhere", "Nowhere",
     # physics
     "Richards", "Poromechanics", "Transport", "Coupled",
     # boundary conditions

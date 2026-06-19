@@ -48,6 +48,11 @@ plot = (Sketch(up=1).point("A", 0, 0).point("B", 20, 0)
 # BCs attach to named edges by geometry, so they survive any remesh/refinement:
 #   bcs=[Head("bed", -1.0), Rain("slope", 5e-7), Seepage("toe")]
 
+# boundaries compose with a region algebra (& | ~) — no domain subclass needed
+from capyllary.model import X, Y, Near
+Rain(X(0.0) & Y.between(2, 5), 5e-7)     # infiltrate a sub-segment of one wall
+Seepage(~X(0.0))                          # drainage on all walls but the left
+
 # physics compose with +
 coupled = Richards() + Poromechanics(young=1e7, biot=1.0) + Transport(alpha_L=0.03)
 

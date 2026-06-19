@@ -1,6 +1,6 @@
 # Mesh + BC attribution as a browser-native, code-first workflow
 
-*Design note. Status: M2 (Sketch) implemented; M1, M3 proposed.*
+*Design note. Status: M1 (region algebra) + M2 (Sketch) implemented; M3 proposed.*
 
 Mesh construction and boundary-condition (BC) attribution are normally CAD-GUI
 tasks. capyllary targets a different point in the design space: a **clear,
@@ -36,10 +36,36 @@ notebook workflow possible.
 
 ## Three composable moves
 
+### M1 — A region algebra *(implemented)*
+
+The lower-level primitive everything else is built from: a `Region` is a
+coordinate predicate `x → bool[]` closed under `& | ~`, with geometric
+constructors. Arbitrary boundaries — including sub-segments of a wall — need no
+domain subclass:
+
+```python
+from capyllary.model import X, Y, Near, Box, Segment
+
+inflow = X(0.0) & Y.between(2, 5)    # a sub-segment of the left wall
+well   = Near((10.0, 4.0), r=0.3)    # a patch around a point
+drain  = ~X(0.0)                     # everything but the left wall
+```
+
+A BC takes a name *or* a region (`_BC.at: str | Region`), so
+`Head(X(0.0) & Y.between(2,5), -1.0)` just works. Regions are pure numpy
+(Pyodide-safe) and carry no mesh state, so they are resolved against the mesh by
+the same `get_dofs` / `facets_satisfying` path as every named boundary — and the
+declarative domains *and* `Sketch` now express their named boundaries as regions
+(`Rectangle.where("left")` is `X(0.0)`; a sketch edge is a `Segment`). See
+`capyllary/model/regions.py` and `tests/test_regions.py`. (Note: a geometric
+region like `X(0.0)` is implicitly boundary-restricted at resolution — scikit-fem
+evaluates it over boundary facets — so no explicit `Boundary()` primitive is
+needed.)
+
 ### M2 — `Sketch`: fluent parametric geometry with named edges *(implemented)*
 
-Name corner points, connect them with named edges forming a closed polygon, mesh
-the interior:
+Built on M1: a named edge resolves to a `Segment` region. Name corner points,
+connect them with named edges forming a closed polygon, mesh the interior:
 
 ```python
 soil = (Sketch(up=1)
@@ -64,27 +90,13 @@ infiltration problem to within ~0.02% of the native structured `Rectangle`.
 **Limits (stated plainly):** 2-D only; single closed loop, no holes; quality
 comes from refinement, not a quality mesher; 3-D stays mapped/extruded.
 
-### M1 — A region algebra *(proposed)*
-
-Replace per-domain hardcoded `where` dicts with a composable predicate DSL so
-arbitrary boundaries need no subclassing:
-
-```python
-inflow = Boundary() & X(0.0) & Y.between(2, 5)   # a sub-segment of the left wall
-well   = Near((10.0, 4.0), r=0.3)                # a patch around a point
-drain  = Boundary() & ~X(0.0)
-```
-
-Each region is a pure-numpy `x → bool[]`, closed under `& | ~`. `_BC.at` would
-widen from "a name" to "a name *or* a region object". ~50 lines, no new deps.
-
 ### M3 — A reactive marimo layer *(proposed)*
 
 In a marimo-WASM notebook, geometry parameters become live `mo.ui` sliders;
 mesh + tagged boundaries re-render on every change; the solve re-runs — no kernel
 round-trip. The bridge that keeps it code-first: **interactive selection
 materializes as code**. A plotly box-select over the boundary should emit the
-*predicate / named tag* it corresponds to (e.g. `Box((0,0),(5,2)) & Boundary()`),
+*region expression* it corresponds to (e.g. `Box((0,0),(5,2))` from M1's algebra),
 not hidden mesh-facet state. The GUI is a code-generator for the `bcs=[...]`
 list, never the source of truth — GUI ergonomics for *discovery*, a clear
 version-controllable artifact as the *result*.

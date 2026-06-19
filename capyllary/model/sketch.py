@@ -40,28 +40,14 @@ from __future__ import annotations
 import numpy as np
 
 from .domains import Domain
+from .regions import Nowhere, Segment
 
 __all__ = ["Sketch", "SketchDomain"]
 
 
 # --------------------------------------------------------------------------- #
-# Geometric predicates (pure numpy — Pyodide-safe)
+# Geometric predicate (pure numpy — Pyodide-safe)
 # --------------------------------------------------------------------------- #
-def _on_segment(x, a, b, tol):
-    """Boolean mask: which columns of ``x`` (shape ``(2, n)``) lie on seg a→b."""
-    x = np.asarray(x, dtype=float)
-    a = np.asarray(a, dtype=float)
-    b = np.asarray(b, dtype=float)
-    ab = b - a
-    L2 = float(ab @ ab)
-    if L2 == 0.0:  # degenerate edge
-        return np.hypot(*(x - a[:, None])) < tol
-    t = ((x - a[:, None]) * ab[:, None]).sum(0) / L2  # projection parameter
-    t = np.clip(t, 0.0, 1.0)
-    proj = a[:, None] + ab[:, None] * t
-    return np.sqrt(((x - proj) ** 2).sum(0)) < tol
-
-
 def _inside(poly, pts):
     """Vectorised point-in-polygon (ray casting).  ``poly`` ``(2, m)`` CCW/CW."""
     px, py = poly
@@ -100,24 +86,26 @@ class SketchDomain(Domain):
         return tuple(self._segments)
 
     def where(self, name):
+        """The :class:`~capyllary.model.regions.Region` for a named edge.
+
+        Each named edge is a :func:`~capyllary.model.regions.Segment` region;
+        ``"boundary"`` is the union (``|``) of all of them.  Returning a region
+        (not a bare lambda) is what lets a BC compose it further, e.g.
+        ``Head(dom.where("slope") & Y.gt(2.0), ...)``.
+        """
         tol = self._tol
         if name in ("boundary", "all"):
-            segs = list(self._segments.values())
-
-            def pred(x):
-                m = np.zeros(np.asarray(x).shape[1], dtype=bool)
-                for a, b in segs:
-                    m |= _on_segment(x, a, b, tol)
-                return m
-
-            return pred
+            region = Nowhere()
+            for a, b in self._segments.values():
+                region = region | Segment(a, b, tol=tol)
+            return region
         if name not in self._segments:
             raise KeyError(
                 f"no edge named {name!r}; defined edges: {self.edges()} "
                 "(or 'boundary' for the whole outline)"
             )
         a, b = self._segments[name]
-        return lambda x: _on_segment(x, a, b, tol)
+        return Segment(a, b, tol=tol)
 
 
 # --------------------------------------------------------------------------- #

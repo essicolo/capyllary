@@ -13,19 +13,25 @@ Transport:   :class:`Concentration`
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import ClassVar
+from typing import ClassVar, Union
 
 import numpy as np
+
+from .regions import Region
 
 __all__ = ["Head", "Flux", "Rain", "Seepage", "Fixed", "Traction", "Concentration"]
 
 
 @dataclass(frozen=True)
 class _BC:
-    at: str
+    at: Union[str, Region]              # a named boundary, or a region directly
     field: ClassVar[str] = "head"      # ClassVar -> not a dataclass field
 
     def where(self, domain):
+        # a Region is a domain-independent coordinate predicate; a string names
+        # one of the domain's built-in boundaries.
+        if isinstance(self.at, Region):
+            return self.at
         return domain.where(self.at)
 
 
