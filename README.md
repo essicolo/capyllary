@@ -39,6 +39,15 @@ sol.plot("saturation")
 cover = (LayeredSection(length=20, H=8, slope=1.0).body(loam)
          .cover(sand, 0.5).cover(silt, 0.8))
 
+# arbitrary 2-D geometry, code-first: name corner points + edges, mesh in-browser
+plot = (Sketch(up=1).point("A", 0, 0).point("B", 20, 0)
+        .point("C", 20, 5).point("D", 0, 8)
+        .edge("bed", "A", "B").edge("toe", "B", "C")
+        .edge("slope", "C", "D").edge("crest", "D", "A")
+        .mesh(h=0.5))                      # Qhull Delaunay + scikit-fem refine
+# BCs attach to named edges by geometry, so they survive any remesh/refinement:
+#   bcs=[Head("bed", -1.0), Rain("slope", 5e-7), Seepage("toe")]
+
 # physics compose with +
 coupled = Richards() + Poromechanics(young=1e7, biot=1.0) + Transport(alpha_L=0.03)
 

@@ -34,12 +34,13 @@ from .inverse import Inversion
 from .materials import BrooksCorey, Gardner, Soil, VanGenuchten
 from .model import Model, Solution
 from .physics import Coupled, Poromechanics, Richards, Transport
+from .sketch import Sketch, SketchDomain
 
 __all__ = [
     # materials
     "Soil", "VanGenuchten", "Gardner", "BrooksCorey",
     # domains
-    "Domain", "Column", "Rectangle", "LayeredSection",
+    "Domain", "Column", "Rectangle", "LayeredSection", "Sketch", "SketchDomain",
     # physics
     "Richards", "Poromechanics", "Transport", "Coupled",
     # boundary conditions
