@@ -29,16 +29,12 @@ dev = [
     "pytest>=7.4",
     "scikit-fem>=9.0",
 ]
-# Run the example notebooks in examples/.
+# Run the example notebooks in examples/ (all marimo; browser/WASM-ready).
 examples = [
     "scikit-fem>=9.0",
     "matplotlib>=3.7",
-    "jupyter>=1.0",
-    "nbformat>=5.9",
-    "nbconvert>=7.0",
-    "ipykernel>=6.0",
-    "marimo>=0.9",          # reactive browser/WASM notebook (interactive_mesh_bc.py)
-    "plotly>=5.0",          # box-select boundary picker in the marimo notebook
+    "marimo>=0.9",          # the notebooks are marimo apps (.py), run in the browser
+    "plotly>=5.0",          # box-select boundary picker in interactive_mesh_bc.py
 ]
 
 [build-system]

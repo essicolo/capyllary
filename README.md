@@ -319,21 +319,23 @@ dependency (numpy, scipy, scikit-fem) is Pyodide-compatible.
 
 ## Examples
 
-Runnable Jupyter notebooks in [examples/](examples/) (install with
-`uv sync --extra examples`):
+Runnable **marimo notebooks** in [examples/](examples/) — plain `.py`, reactive,
+and browser/WASM-ready (install with `uv sync --extra examples`, then
+`uv run marimo edit examples/01_flow_1d.py`):
 
 All notebooks use the declarative `capyllary.model` API.
 
 | Notebook | Covers |
 |---|---|
-| `01_flow_1d.ipynb` | 1-D steady percolation — Kisch (1959) theory (`psi_K` asymptote), numerical vs analytical |
-| `02_flow_2d.ipynb` | 2-D steady capillary-barrier cover (silt/sand/loam) via chained `LayeredSection` |
-| `03_slope_stability_2d.ipynb` | loam cut slope: flow → pore pressures → method-of-slices critical slip surface |
-| `04_solute_transport_2d.ipynb` | contaminant plume advected/dispersed (`Richards() + Transport()`) |
-| `05_inverse_problem.ipynb` | calibrating a soil from head observations with `Inversion` (adjoint + L-BFGS) |
+| `01_flow_1d.py` | 1-D steady percolation — Kisch (1959) theory (`psi_K` asymptote), numerical vs analytical |
+| `02_flow_2d.py` | 2-D steady capillary-barrier cover (silt/sand/loam) via chained `LayeredSection` |
+| `03_slope_stability_2d.py` | loam cut slope: flow → pore pressures → method-of-slices critical slip surface |
+| `04_solute_transport_2d.py` | contaminant plume advected/dispersed (`Richards() + Transport()`) |
+| `05_inverse_problem.py` | calibrating a soil from head observations with `Inversion` (adjoint + L-BFGS) |
+| `interactive_mesh_bc.py` | **interactive**: sliders re-mesh the geometry, box-select boundaries → region BCs (Sketch + plotly) |
 
-They are generated from `examples/_build_notebooks.py` (and executed in CI-style
-to confirm they run end-to-end).
+Each runs in the browser (`marimo export html-wasm`) and is validated headless
+in CI (`marimo export html`). See [examples/README.md](examples/README.md).
 
 ## Validation
 
