@@ -14,14 +14,24 @@ def _():
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    # 2-D steady flow: a capillary-barrier cover
+    # 2-D flow: a capillary-barrier cover
 
     A fine **silt** over coarse **sand** draping a **loam** body shaped as
     *plateau / slope / plateau*.  Under suction the coarse sand's conductivity
-    collapses far faster than the silt's, so infiltrating rain is held in the silt —
-    the **capillary barrier**.
+    collapses far faster than the silt's, so infiltrating rain is held in — and
+    shed laterally down — the silt: the **capillary barrier**.
 
-    The geometry and the per-layer materials are declared by chaining
+    **Two things make this physical** (and numerically well-posed):
+
+    * the **recharge must be small** relative to the silt's conductivity
+      (`q << Ks_silt`).  A barrier on a slope of angle `β` only diverts flow over
+      a finite *diversion length* `L_div ~ Ks_silt·tanβ / (α·q)` (Ross 1990); at
+      `q ~ Ks` that length is metres and the barrier breaks through at once.
+    * solved **transient-to-steady**, not by the steady solver — which is
+      ill-posed where `K → 0` (the dry coarse sand): with no storage term the
+      head there is unconstrained and Newton drifts to absurd suctions.
+
+    Geometry and per-layer materials are declared by chaining
     ``LayeredSection(...).body(...).cover(...)``; heterogeneity is automatic.
     """)
     return
@@ -35,21 +45,26 @@ def _():
 
     from capyllary.model import VanGenuchten, LayeredSection, Rain, Head, Model
 
-    silt = VanGenuchten(alpha=1.0, n=1.6, Ks=2e-6, theta_r=0.06, theta_s=0.45, name="silt")
-    sand = VanGenuchten(alpha=5.0, n=3.0, Ks=5e-5, theta_r=0.04, theta_s=0.38, name="sand")
+    silt = VanGenuchten(alpha=1.0, n=1.8, Ks=3e-6, theta_r=0.07, theta_s=0.45, name="silt")
+    sand = VanGenuchten(alpha=3.0, n=2.5, Ks=3e-5, theta_r=0.06, theta_s=0.38, name="sand")
     loam = VanGenuchten(alpha=2.0, n=1.5, Ks=8e-6, theta_r=0.06, theta_s=0.40, name="loam")
 
-    domain = (LayeredSection(length=20, H=8, x1=5, x2=11, slope=1.0, nx=55, n_body=12)
-              .body(loam)
-              .cover(sand, thickness=0.5, n=2)
-              .cover(silt, thickness=0.8, n=3))
+    domain = (
+        LayeredSection(length=20, H=8, x1=5, x2=11, slope=0.75, nx=40, n_body=10)
+        .body(loam)
+        .cover(sand, thickness=0.5, n=2)
+        .cover(silt, thickness=0.8, n=3)
+    )
 
+    # realistic recharge (q ~ Ks_silt / 30) so the barrier diverts rather than
+    # breaks through; transient-to-steady (dt large, many steps) is robust where
+    # the steady solver is ill-posed.
     model = Model(domain=domain,
-                  bcs=[Rain("surface", rate=1e-6), Head("base", 0.0)],
-                  ic=lambda x: -x[1])
-    sol = model.solve(steady=True, newton_maxit=100)
-    print("nodes:", domain.basis().N, " S_e in [%.2f, %.2f]" % (
-        sol.saturation.min(), sol.saturation.max()))
+                  bcs=[Rain("surface", rate=1e-7), Head("base", 0.0)], ic=-1.0)
+    sol = model.solve(steady=False, dt=1e5, steps=100)
+    print("nodes:", domain.basis().N,
+          " psi in [%.2f, %.2f] m" % (sol.head.min(), sol.head.max()),
+          " S_e in [%.2f, %.2f]" % (sol.saturation.min(), sol.saturation.max()))
     return domain, np, plt, sol
 
 

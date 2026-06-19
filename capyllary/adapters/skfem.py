@@ -671,7 +671,32 @@ def solve_richards(
         )
         history.append(psi.copy())
 
+    if steady:
+        _check_steady_physical(psi)
     return np.array(history) if return_history else psi
+
+
+# A steady Richards solve is ill-posed wherever the conductivity falls to ~0
+# (very dry soil, or the dry side of a strong fine/coarse contrast): there is no
+# storage term to constrain the head, so ``K * grad(psi) ~ 0`` for *any* head and
+# Newton can "converge" (tiny flux residual) to absurd suctions.  A converged
+# head this large is therefore non-physical, not a tight solution.
+_STEADY_HEAD_LIMIT = 1.0e4  # |psi| [m] beyond any physical suction (~150 m)
+
+
+def _check_steady_physical(psi):
+    """Raise if a steady solve converged to a non-physical (ill-posed) head."""
+    peak = float(np.max(np.abs(psi)))
+    if not np.isfinite(peak) or peak > _STEADY_HEAD_LIMIT:
+        raise RuntimeError(
+            f"steady Richards solve produced a non-physical head (max|psi| = "
+            f"{peak:.3g} m). The steady problem is ill-posed where conductivity "
+            "-> 0 (very dry soil or the dry side of a strong fine/coarse "
+            "contrast): the head there is unconstrained. Solve transient-to-"
+            "steady instead — `solve(steady=False, dt=..., steps=...)` — whose "
+            "storage term regularises the dry regions."
+        )
+    return psi
 
 
 def solve_richards_steady(
@@ -688,14 +713,16 @@ def solve_richards_steady(
 
     ``dirichlet`` is the array of constrained dof indices (their values must be
     preset in ``psi_init``).  Returns the converged head ``psi`` — the forward
-    state whose parameter-gradient the adjoint rule differentiates.
+    state whose parameter-gradient the adjoint rule differentiates.  Raises if
+    the steady problem is ill-posed (non-physical head; see
+    :func:`_check_steady_physical`).
     """
     require_skfem()
     psi = np.asarray(psi_init, dtype=float).copy()
-    return _newton_solve(
+    return _check_steady_physical(_newton_solve(
         model, basis, psi, psi, dirichlet, np.inf, newton_tol, newton_maxit,
         extra_load=neumann_load,
-    )
+    ))
 
 
 def make_line_basis(length=1.0, nelems=40):

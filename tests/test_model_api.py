@@ -70,6 +70,27 @@ def test_gardner_and_brooks_corey_run():
 
 
 def test_layered_capillary_barrier():
+    # A well-posed capillary barrier: realistic recharge (q << Ks_silt, so the
+    # barrier diverts flow and a physical steady state exists) and a moderate
+    # fine/coarse contrast (the sand never gets pathologically dry, which would
+    # make K and C -> 0 and the problem ill-conditioned).  Solved transient-to-
+    # steady — the *steady* solver is ill-posed where conductivity -> 0.
+    silt = VanGenuchten(alpha=1.0, n=1.8, Ks=3e-6, theta_r=0.07, theta_s=0.45)
+    sand = VanGenuchten(alpha=3.0, n=2.5, Ks=3e-5, theta_r=0.06, theta_s=0.38)
+    loam = VanGenuchten(alpha=2.0, n=1.5, Ks=8e-6, theta_r=0.06, theta_s=0.40)
+    dom = (LayeredSection(length=20, H=8, x1=5, x2=11, slope=0.75, nx=40, n_body=10)
+           .body(loam).cover(sand, 0.5, 2).cover(silt, 0.8, 3))
+    m = Model(domain=dom, bcs=[Rain("surface", 1e-7), Head("base", 0.0)], ic=-1.0)
+    sol = m.solve(steady=False, dt=1e5, steps=100)
+    assert np.all(np.isfinite(sol.head))
+    assert np.abs(sol.head).max() < 10.0          # physical heads, not blow-up
+    # the capillary break: a layered domain produces a spread of saturations
+    assert sol.saturation.min() < 0.6 < sol.saturation.max()
+
+
+def test_steady_solve_guards_ill_posed_capillary_barrier():
+    # rain ~ Ks with no down-slope outlet has no physical steady state; the
+    # steady solver must refuse the non-physical (|psi|->1e5) result, not return it.
     silt = VanGenuchten(alpha=1.0, n=1.6, Ks=2e-6, theta_r=0.06, theta_s=0.45)
     sand = VanGenuchten(alpha=5.0, n=3.0, Ks=5e-5, theta_r=0.04, theta_s=0.38)
     loam = VanGenuchten(alpha=2.0, n=1.5, Ks=8e-6, theta_r=0.06, theta_s=0.40)
@@ -77,10 +98,8 @@ def test_layered_capillary_barrier():
            .body(loam).cover(sand, 0.5, 2).cover(silt, 0.8, 3))
     m = Model(domain=dom, bcs=[Rain("surface", 1e-6), Head("base", 0.0)],
               ic=lambda x: -x[1])
-    sol = m.solve(steady=True, newton_maxit=100)
-    assert np.all(np.isfinite(sol.head))
-    # the capillary break: a layered domain produces a spread of saturations
-    assert sol.saturation.min() < 0.6 < sol.saturation.max()
+    with pytest.raises(RuntimeError, match="ill-posed|non-physical"):
+        m.solve(steady=True, newton_maxit=100)
 
 
 def test_coupled_flow_mechanics_transport():
