@@ -38,6 +38,7 @@ examples = [
     "nbconvert>=7.0",
     "ipykernel>=6.0",
     "marimo>=0.9",          # reactive browser/WASM notebook (interactive_mesh_bc.py)
+    "plotly>=5.0",          # box-select boundary picker in the marimo notebook
 ]
 
 [build-system]

@@ -103,8 +103,13 @@ a self-contained WASM page with `marimo export html-wasm`. `plot_domain`
 the whole notebook is validated headless in CI via `marimo export html`.
 
 The bridge that keeps it code-first: **interactive selection materializes as
-code**. The next refinement is a plotly box-select over the boundary that emits
-the *region expression* it corresponds to (e.g. `Box((0,0),(5,2))` from M1's
-algebra), not hidden mesh-facet state — so the GUI is a code-generator for the
-`bcs=[...]` list, never the source of truth. GUI ergonomics for *discovery*, a
-clear version-controllable artifact as the *result*.
+code**. The notebook includes a **plotly box-select picker**
+(`capyllary.model.picker`): `boundary_figure(domain, names)` renders the
+pickable boundary, and `selection_region(domain, xy, labels)` maps a box/lasso
+selection to a *region expression* — the union of named edges it touches
+(`dom.where('crest') | dom.where('slope')`), or a `Box((...),(...))` fallback —
+returning both the live `Region` and the literal source string that rebuilds it.
+The GUI is a code-generator for the `bcs=[...]` list, never the source of truth:
+GUI ergonomics for *discovery*, a clear version-controllable artifact as the
+*result*. The selection logic is pure numpy and unit-tested
+(`tests/test_picker.py`); only `boundary_figure` touches plotly (lazy import).

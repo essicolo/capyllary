@@ -67,39 +67,67 @@ def _(H, slope, h):
 
 
 @app.cell
-def _(dom, mo):
-    from capyllary.model.viz import plot_domain
-
-    # confirm — visually — which facets each tag selects, BEFORE solving
-    fig = plot_domain(dom, tags=["bed", "toe", "slope", "crest", "back"],
-                      title=f"{dom.mesh.t.shape[1]} elements")
-    mo.mpl.interactive(fig)
-    return (plot_domain,)
+def _():
+    NAMES = ["bed", "toe", "slope", "crest", "back"]
+    return (NAMES,)
 
 
 @app.cell
-def _(dom):
+def _(NAMES, dom, mo):
+    from capyllary.model.picker import boundary_figure
+
+    # GUI: box / lasso select boundary nodes to choose where rain falls.
+    picker = mo.ui.plotly(boundary_figure(dom, NAMES))
+    mo.vstack([
+        mo.md("**Box-select** the boundary nodes where rain should fall "
+              "(default: crest + slope):"),
+        picker,
+    ])
+    return (picker,)
+
+
+@app.cell
+def _(dom, mo, np, picker):
+    from capyllary.model.picker import selection_region
+
+    # the selection MATERIALISES AS CODE: a region expression you could paste.
+    pts = picker.value or []
+    xs = [p["x"] for p in pts if p.get("x") is not None]
+    ys = [p["y"] for p in pts if p.get("x") is not None]
+
+    def _label(p):
+        cd = p.get("customdata")
+        if isinstance(cd, (list, tuple)):
+            return cd[0] if cd else ""
+        return cd or ""
+
+    labels = [_label(p) for p in pts if p.get("x") is not None]
+    xy = np.array([xs, ys]) if xs else np.empty((2, 0))
+    rain_face, code = selection_region(dom, xy, labels=labels, mode="edges")
+    if rain_face is None:                       # nothing selected -> default
+        rain_face = dom.where("crest") | dom.where("slope")
+        code = "dom.where('crest') | dom.where('slope')   # (default)"
+
+    mo.md(f"Rain region (selection as code):\n\n```python\nRain({code}, rate)\n```")
+    return (rain_face,)
+
+
+@app.cell
+def _(dom, rain_face, rate):
     from capyllary.model import (
         Head, Model, Rain, Richards, Seepage, VanGenuchten,
     )
+    from capyllary.model.viz import plot_domain
 
     soil = VanGenuchten(alpha=2.0, n=1.6, Ks=1e-5, theta_r=0.05, theta_s=0.40)
-
-    # rain on the whole upper surface = crest OR slope (region composition);
-    # water table at the bed; the toe is a drainage/seepage face.
-    rain_face = dom.where("crest") | dom.where("slope")
-    return Head, Model, Rain, Richards, Seepage, rain_face, soil
-
-
-@app.cell
-def _(Head, Model, Rain, Richards, Seepage, dom, rain_face, rate, soil):
+    # water table at the bed; rain on the selected region; toe is a seepage face.
     model = Model(
         domain=dom, material=soil, physics=Richards(),
         bcs=[Head("bed", -0.5), Rain(rain_face, rate.value), Seepage("toe")],
         ic=-2.0,
     )
     sol = model.solve(dt=3600.0, steps=10)
-    return (sol,)
+    return plot_domain, sol
 
 
 @app.cell

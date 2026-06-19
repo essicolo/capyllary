@@ -34,6 +34,7 @@ from .inverse import Inversion
 from .materials import BrooksCorey, Gardner, Soil, VanGenuchten
 from .model import Model, Solution
 from .physics import Coupled, Poromechanics, Richards, Transport
+from .picker import boundary_figure, selection_region
 from .regions import Box, Everywhere, Near, Nowhere, Region, Segment, X, Y, Z
 from .sketch import Sketch, SketchDomain
 from .viz import plot_domain
@@ -51,6 +52,6 @@ __all__ = [
     "Head", "Flux", "Rain", "Seepage", "Fixed", "Traction", "Concentration",
     # model + inverse
     "Model", "Solution", "Inversion",
-    # visualisation (matplotlib, lazy)
-    "plot_domain",
+    # visualisation + interactive picking
+    "plot_domain", "selection_region", "boundary_figure",
 ]
