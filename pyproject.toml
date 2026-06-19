@@ -1,0 +1,59 @@
+[project]
+name = "capyllary"
+version = "0.1.0"
+description = "Pure, backend-neutral, differentiable constitutive laws for coupled unsaturated hydromechanics and compositional contaminant transport."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Essi Parent" }]
+keywords = [
+    "unsaturated",
+    "hydromechanics",
+    "richards",
+    "van-genuchten",
+    "compositional-data",
+    "ilr",
+    "differentiable",
+    "inverse-problem",
+]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+]
+
+[project.optional-dependencies]
+# scikit-fem assembly (pure Python; Pyodide-compatible).
+fem = ["scikit-fem>=9.0"]
+# Everything for development / validation against oracles.
+dev = [
+    "pytest>=7.4",
+    "scikit-fem>=9.0",
+]
+# Run the example notebooks in examples/.
+examples = [
+    "scikit-fem>=9.0",
+    "matplotlib>=3.7",
+    "jupyter>=1.0",
+    "nbformat>=5.9",
+    "nbconvert>=7.0",
+    "ipykernel>=6.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["capyllary"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.uv]
+# Default dev environment includes test + FEM deps:
+#   uv sync --extra dev          # core + tests + scikit-fem
+dev-dependencies = [
+    "pytest>=7.4",
+    "scikit-fem>=9.0",
+]
