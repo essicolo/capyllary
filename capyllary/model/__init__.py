@@ -36,6 +36,7 @@ from .model import Model, Solution
 from .physics import Coupled, Poromechanics, Richards, Transport
 from .regions import Box, Everywhere, Near, Nowhere, Region, Segment, X, Y, Z
 from .sketch import Sketch, SketchDomain
+from .viz import plot_domain
 
 __all__ = [
     # materials
@@ -50,4 +51,6 @@ __all__ = [
     "Head", "Flux", "Rain", "Seepage", "Fixed", "Traction", "Concentration",
     # model + inverse
     "Model", "Solution", "Inversion",
+    # visualisation (matplotlib, lazy)
+    "plot_domain",
 ]

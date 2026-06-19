@@ -1,6 +1,6 @@
 # Mesh + BC attribution as a browser-native, code-first workflow
 
-*Design note. Status: M1 (region algebra) + M2 (Sketch) implemented; M3 proposed.*
+*Design note. Status: M1 (region algebra) + M2 (Sketch) + M3 (reactive marimo) implemented.*
 
 Mesh construction and boundary-condition (BC) attribution are normally CAD-GUI
 tasks. capyllary targets a different point in the design space: a **clear,
@@ -90,13 +90,21 @@ infiltration problem to within ~0.02% of the native structured `Rectangle`.
 **Limits (stated plainly):** 2-D only; single closed loop, no holes; quality
 comes from refinement, not a quality mesher; 3-D stays mapped/extruded.
 
-### M3 — A reactive marimo layer *(proposed)*
+### M3 — A reactive marimo layer *(implemented)*
 
-In a marimo-WASM notebook, geometry parameters become live `mo.ui` sliders;
-mesh + tagged boundaries re-render on every change; the solve re-runs — no kernel
-round-trip. The bridge that keeps it code-first: **interactive selection
-materializes as code**. A plotly box-select over the boundary should emit the
-*region expression* it corresponds to (e.g. `Box((0,0),(5,2))` from M1's algebra),
-not hidden mesh-facet state. The GUI is a code-generator for the `bcs=[...]`
-list, never the source of truth — GUI ergonomics for *discovery*, a clear
-version-controllable artifact as the *result*.
+`examples/interactive_mesh_bc.py` is a marimo notebook: geometry parameters are
+live `mo.ui` sliders; the mesh re-triangulates, the tagged boundaries re-render
+(via `capyllary.model.viz.plot_domain`), and the transient Richards solve
+re-runs on every change — entirely in the browser (Pyodide), no kernel
+round-trip. Run it with `marimo edit examples/interactive_mesh_bc.py`, or export
+a self-contained WASM page with `marimo export html-wasm`. `plot_domain`
+(matplotlib, lazy import) overlays the facets each tag/region selects, so you
+*see* where a BC lands before solving; it is covered by `tests/test_viz.py`, and
+the whole notebook is validated headless in CI via `marimo export html`.
+
+The bridge that keeps it code-first: **interactive selection materializes as
+code**. The next refinement is a plotly box-select over the boundary that emits
+the *region expression* it corresponds to (e.g. `Box((0,0),(5,2))` from M1's
+algebra), not hidden mesh-facet state — so the GUI is a code-generator for the
+`bcs=[...]` list, never the source of truth. GUI ergonomics for *discovery*, a
+clear version-controllable artifact as the *result*.

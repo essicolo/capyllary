@@ -37,6 +37,7 @@ examples = [
     "nbformat>=5.9",
     "nbconvert>=7.0",
     "ipykernel>=6.0",
+    "marimo>=0.9",          # reactive browser/WASM notebook (interactive_mesh_bc.py)
 ]
 
 [build-system]

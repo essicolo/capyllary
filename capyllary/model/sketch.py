@@ -57,10 +57,12 @@ def _inside(poly, pts):
     j = m - 1
     for i in range(m):
         xi, yi, xj, yj = px[i], py[i], px[j], py[j]
-        crosses = (yi > y) != (yj > y)
-        xint = (xj - xi) * (y - yi) / (yj - yi + np.finfo(float).tiny) + xi
-        inside ^= crosses & (x < xint)
         j = i
+        if yj == yi:        # horizontal edge never crosses a horizontal ray
+            continue
+        crosses = (yi > y) != (yj > y)
+        xint = (xj - xi) * (y - yi) / (yj - yi) + xi
+        inside ^= crosses & (x < xint)
     return inside
 
 

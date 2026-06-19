@@ -17,7 +17,7 @@ All notebooks use the declarative `capyllary.model` API.
 | [`04_solute_transport_2d.ipynb`](04_solute_transport_2d.ipynb) | a contaminant plume **advected** downward by a strong throughflow (`Richards() + Transport()`) |
 | [`05_inverse_problem.ipynb`](05_inverse_problem.ipynb) | **calibrating** a soil from head observations with `Inversion` — the PDE adjoint + log-space L-BFGS recover the van Genuchten parameters |
 
-All five are generated from [`_build_notebooks.py`](_build_notebooks.py):
+The five `.ipynb` are generated from [`_build_notebooks.py`](_build_notebooks.py):
 
 ```bash
 uv run python examples/_build_notebooks.py
@@ -25,3 +25,16 @@ uv run python examples/_build_notebooks.py
 
 Editing the notebooks? Prefer editing the cell sources in `_build_notebooks.py`
 and regenerating, so the examples stay in sync with the API.
+
+## Interactive (marimo, runs in the browser)
+
+[`interactive_mesh_bc.py`](interactive_mesh_bc.py) is a **reactive marimo
+notebook**: drag sliders to re-sketch the geometry, re-mesh (Qhull Delaunay,
+in-browser), re-highlight the named boundaries, and re-solve — no kernel
+round-trip. See [`../docs/mesh-bc-workflow.md`](../docs/mesh-bc-workflow.md).
+
+```bash
+uv sync --extra examples
+uv run marimo edit examples/interactive_mesh_bc.py     # interactive editor
+uv run marimo export html-wasm examples/interactive_mesh_bc.py -o site/  # WASM page
+```
