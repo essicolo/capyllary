@@ -61,7 +61,7 @@ def pore_pressure_from_solution(solution, *, gamma_w=9810.0):
 
 
 def critical_surface(domain, strength, *, pore_pressure=None, ground=None,
-                     x_bounds=None, method="janbu", n_nodes=4,
+                     x_bounds=None, method="janbu", n_nodes=3,
                      E=2.0e7, nu=0.3, **opt_kw):
     r"""Find the critical slip surface and its factor of safety.
 

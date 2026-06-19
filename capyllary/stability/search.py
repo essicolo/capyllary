@@ -37,9 +37,9 @@ class StabilityResult:
                 f"nfev={self.nfev})")
 
 
-def optimize_surface(ground, x_bounds, fs_of_surface, *, n_nodes=4,
+def optimize_surface(ground, x_bounds, fs_of_surface, *, n_nodes=3,
                      depth_bounds=(0.2, 6.0), min_length=2.0, method="janbu",
-                     seed=0, popsize=18, maxiter=60, polish=True):
+                     seed=0, popsize=18, maxiter=60, polish=True, smoothness=0.5):
     r"""Minimise the factor of safety over admissible slip surfaces.
 
     Parameters
@@ -51,9 +51,16 @@ def optimize_surface(ground, x_bounds, fs_of_surface, *, n_nodes=4,
     fs_of_surface
         Callable ``SlipSurface -> FS`` (e.g. a Janbu or FE-stress functional).
     n_nodes
-        Number of interior depth control nodes (>= 3 allows wavy surfaces).
+        Number of interior depth control nodes.  3 gives a smooth, possibly
+        asymmetric surface; raise it (with a lower ``smoothness``) for genuinely
+        wavy surfaces, e.g. following a weak layer.
     depth_bounds, min_length
         Bounds on the interior depths [m] and the minimum entry->exit length [m].
+    smoothness
+        Weight of a roughness penalty on the depth profile's high-frequency
+        curvature.  It suppresses non-physical zig-zags (which can otherwise
+        "game" the FE stress functional by threading low-shear directions)
+        without forbidding gentle, genuine waviness.
 
     Returns
     -------
@@ -96,14 +103,22 @@ def optimize_surface(ground, x_bounds, fs_of_surface, *, n_nodes=4,
     init = np.vstack([anchors, rand])
 
     counter = {"n": 0}
-    # Track the best *valid* (finite-FS) surface across ALL evaluations, rather
-    # than trusting the optimiser's returned point: a global optimiser can report
-    # a penalised (invalid) candidate as "best", and the running minimum over all
-    # evaluations is always at least as good — and always admissible.
-    best = {"fs": np.inf, "surface": None}
+    # Track the best *valid* surface across ALL evaluations, ranked by FS plus a
+    # roughness penalty (below): a global optimiser can report a penalised
+    # (invalid) candidate as "best", and the running minimum over all evaluations
+    # is always at least as good — and always admissible.
+    best = {"score": np.inf, "fs": np.inf, "surface": None}
 
     def build(v):
         return from_depths(ground, v[0], v[0] + v[1], v[2:])
+
+    def roughness(depths):
+        # high-frequency (sawtooth) curvature of the depth profile, normalised.
+        # A smooth bowl has small, same-sign 2nd differences; a zig-zag has large
+        # alternating ones, which sum-of-squares strongly separates.  Genuine
+        # gentle waviness is barely touched; jagged stress-gaming paths are not.
+        dfull = np.concatenate([[0.0], depths, [0.0]])
+        return float(np.sum(np.diff(dfull, 2) ** 2)) / (d_hi ** 2)
 
     def objective(v):
         counter["n"] += 1
@@ -115,9 +130,10 @@ def optimize_surface(ground, x_bounds, fs_of_surface, *, n_nodes=4,
             return _INVALID + abs(float(np.min(surf.y)))
         fs = fs_of_surface(surf)
         if np.isfinite(fs):
-            if fs < best["fs"]:
-                best["fs"], best["surface"] = float(fs), surf
-            return fs
+            score = fs + smoothness * roughness(v[2:])
+            if score < best["score"]:
+                best.update(score=score, fs=float(fs), surface=surf)
+            return score
         return _INVALID
 
     result = differential_evolution(

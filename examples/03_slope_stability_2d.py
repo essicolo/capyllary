@@ -13,24 +13,22 @@ def _():
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(
-        r"""
-        # 2-D slope stability: critical slip surface
+    mo.md(r"""
+    # 2-D slope stability: critical slip surface
 
-        A **loam cut slope**. We solve the unsaturated groundwater flow for the
-        pore-pressure field, then find the **critical** (minimum factor-of-safety)
-        slip surface — free to be **non-circular** — by two independent methods
-        from `capyllary.stability`:
+    A **loam cut slope**. We solve the unsaturated groundwater flow for the
+    pore-pressure field, then find the **critical** (minimum factor-of-safety)
+    slip surface — free to be **non-circular** — by two independent methods
+    from `capyllary.stability`:
 
-        * **Janbu's simplified** method of slices (limit equilibrium), and
-        * the **finite-element stress-based** method (the FS read directly off an
-          elastic self-weight stress field).
+    * **Janbu's simplified** method of slices (limit equilibrium), and
+    * the **finite-element stress-based** method (the FS read directly off an
+      elastic self-weight stress field).
 
-        Their agreement on the critical FS is the cross-check. The critical
-        surface is found by `scipy.optimize.differential_evolution` over the
-        surface geometry — no hand-picked arcs.
-        """
-    )
+    Their agreement on the critical FS is the cross-check. The critical
+    surface is found by `scipy.optimize.differential_evolution` over the
+    surface geometry — no hand-picked arcs.
+    """)
     return
 
 
@@ -48,21 +46,19 @@ def _():
     sol = Model(domain=domain,
                 bcs=[Head("base", 0.0), Head("bench", 0.0), Rain("surface", 1e-06)],
                 ic=lambda x: -0.3 * x[1]).solve(steady=True, newton_maxit=80)
-    return Model, domain, np, plt, sol
+    return domain, plt, sol
 
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(
-        r"""
-        ## Critical surface by two methods
+    mo.md(r"""
+    ## Critical surface by two methods
 
-        `critical_surface(domain, strength, pore_pressure=u, method=...)` searches
-        over slip surfaces parametrised by entry/exit and interior depths, so the
-        optimum can be **wavy**, not just a circle. Pore pressure comes straight
-        from the flow solution (`u = γ_w · ψ`, suction ignored — conservative).
-        """
-    )
+    `critical_surface(domain, strength, pore_pressure=u, method=...)` searches
+    over slip surfaces parametrised by entry/exit and interior depths, so the
+    optimum can be **wavy**, not just a circle. Pore pressure comes straight
+    from the flow solution (`u = γ_w · ψ`, suction ignored — conservative).
+    """)
     return
 
 
@@ -75,7 +71,8 @@ def _(domain, sol):
     strength = MohrCoulomb(c=8e3, phi=26.0, gamma=19e3)   # Pa, deg, N/m^3
     u = pore_pressure_from_solution(sol)
 
-    common = dict(pore_pressure=u, x_bounds=(4.0, 12.0), n_nodes=5, seed=0)
+    # n_nodes=3 + the default roughness penalty keep the surface smooth/physical
+    common = dict(pore_pressure=u, x_bounds=(4.0, 12.0), n_nodes=3, seed=0)
     lem = critical_surface(domain, strength, method="janbu", **common)
     fem = critical_surface(domain, strength, method="fem", **common)
     print(f"Janbu (LEM)     critical FS = {lem.fs:.2f}")
@@ -84,7 +81,7 @@ def _(domain, sol):
 
 
 @app.cell
-def _(fem, lem, np, plt, sol):
+def _(fem, lem, plt, sol):
     fig, ax = plt.subplots(figsize=(11, 4.6))
     # pore pressure field [kPa] as the backdrop
     sol.plot(9.81 * sol.head, ax=ax, cmap="RdBu_r")
@@ -102,17 +99,15 @@ def _(fem, lem, np, plt, sol):
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(
-        r"""
-        The two methods bracket the same factor of safety from independent
-        principles — limit equilibrium (slice force balance) and the FE stress
-        field — without assuming a circular surface. The third FE route, the
-        **strength-reduction method**, needs a Mohr-Coulomb *elastoplastic*
-        solver (reduce `c'`/`tanφ'` to non-convergence); that is noted as future
-        work in `docs/mesh-bc-workflow.md`'s sibling, since capyllary's mechanics
-        is currently linear-elastic.
-        """
-    )
+    mo.md(r"""
+    The two methods bracket the same factor of safety from independent
+    principles — limit equilibrium (slice force balance) and the FE stress
+    field — without assuming a circular surface. The third FE route, the
+    **strength-reduction method**, needs a Mohr-Coulomb *elastoplastic*
+    solver (reduce `c'`/`tanφ'` to non-convergence); that is noted as future
+    work in `docs/mesh-bc-workflow.md`'s sibling, since capyllary's mechanics
+    is currently linear-elastic.
+    """)
     return
 
 
